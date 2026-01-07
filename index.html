@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AVL Tree Visualization</title>
+
+<style>
+:root{
+  --primary:#6366f1;
+  --bg:linear-gradient(135deg,#0f172a,#020617);
+  --card:rgba(255,255,255,0.08);
+  --text:#e5e7eb;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:"Segoe UI",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+
+h1{
+  text-align:center;
+  margin:20px 0;
+  letter-spacing:1px;
+}
+
+/* Layout */
+.wrapper{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+
+/* Control Panel */
+.panel{
+  background:var(--card);
+  backdrop-filter:blur(14px);
+  border-radius:18px;
+  padding:20px;
+  display:flex;
+  gap:12px;
+  justify-content:center;
+  align-items:center;
+  box-shadow:0 0 40px rgba(0,0,0,.5);
+}
+
+input{
+  padding:12px;
+  width:180px;
+  border-radius:10px;
+  border:none;
+  outline:none;
+  font-size:16px;
+}
+
+button{
+  padding:12px 18px;
+  border-radius:10px;
+  border:none;
+  background:linear-gradient(135deg,#6366f1,#22d3ee);
+  color:#020617;
+  font-weight:600;
+  cursor:pointer;
+}
+
+button:hover{opacity:.9}
+
+/* Info */
+.info{
+  margin-top:15px;
+  text-align:center;
+  padding:12px;
+  background:var(--card);
+  border-radius:12px;
+}
+
+/* Tree Area */
+#tree{
+  margin-top:30px;
+  display:flex;
+  justify-content:center;
+  overflow-x:auto;
+}
+
+/* Node Styling */
+.node{
+  text-align:center;
+  position:relative;
+  padding:10px;
+}
+
+.circle{
+  width:52px;
+  height:52px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#6366f1,#22d3ee);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  margin:auto;
+  box-shadow:0 0 15px rgba(99,102,241,.8);
+}
+
+.meta{
+  font-size:12px;
+  margin-top:4px;
+  opacity:.8;
+}
+
+.children{
+  display:flex;
+  justify-content:space-between;
+  margin-top:26px;
+  gap:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>AVL Tree Visualization</h1>
+
+<div class="wrapper">
+
+  <!-- Controls -->
+  <div class="panel">
+    <input type="number" id="value" placeholder="Enter value">
+    <button onclick="insert()">Insert</button>
+    <button onclick="reset()">Reset</button>
+  </div>
+
+  <!-- Rotation Info -->
+  <div class="info" id="info">
+    Insert nodes to see AVL balancing (LL, RR, LR, RL)
+  </div>
+
+  <!-- Tree -->
+  <div id="tree"></div>
+
+</div>
+
+<script>
+class Node{
+  constructor(val){
+    this.val=val;
+    this.left=null;
+    this.right=null;
+    this.height=1;
+  }
+}
+
+let root=null;
+
+/* Utility */
+const height=n=>n?n.height:0;
+const balance=n=>n?height(n.left)-height(n.right):0;
+
+/* Rotations */
+function rightRotate(y){
+  let x=y.left,T2=x.right;
+  x.right=y; y.left=T2;
+  y.height=Math.max(height(y.left),height(y.right))+1;
+  x.height=Math.max(height(x.left),height(x.right))+1;
+  info.innerText="🔁 Right Rotation (LL Case)";
+  return x;
+}
+
+function leftRotate(x){
+  let y=x.right,T2=y.left;
+  y.left=x; x.right=T2;
+  x.height=Math.max(height(x.left),height(x.right))+1;
+  y.height=Math.max(height(y.left),height(y.right))+1;
+  info.innerText="🔁 Left Rotation (RR Case)";
+  return y;
+}
+
+/* Insert */
+function insertNode(node,val){
+  if(!node) return new Node(val);
+
+  if(val<node.val) node.left=insertNode(node.left,val);
+  else if(val>node.val) node.right=insertNode(node.right,val);
+  else return node;
+
+  node.height=1+Math.max(height(node.left),height(node.right));
+  let b=balance(node);
+
+  if(b>1 && val<node.left.val) return rightRotate(node);
+  if(b<-1 && val>node.right.val) return leftRotate(node);
+  if(b>1 && val>node.left.val){
+    info.innerText="🔁 Left-Right Rotation (LR Case)";
+    node.left=leftRotate(node.left);
+    return rightRotate(node);
+  }
+  if(b<-1 && val<node.right.val){
+    info.innerText="🔁 Right-Left Rotation (RL Case)";
+    node.right=rightRotate(node.right);
+    return leftRotate(node);
+  }
+
+  return node;
+}
+
+/* UI */
+function insert(){
+  let v=parseInt(value.value);
+  if(isNaN(v)) return;
+  root=insertNode(root,v);
+  value.value="";
+  render();
+}
+
+function reset(){
+  root=null;
+  info.innerText="Tree reset.";
+  render();
+}
+
+/* Render Tree */
+function render(){
+  tree.innerHTML="";
+  if(root) tree.appendChild(draw(root));
+}
+
+function draw(node){
+  let div=document.createElement("div");
+  div.className="node";
+
+  div.innerHTML=`
+    <div class="circle">${node.val}</div>
+    <div class="meta">h=${node.height}</div>
+  `;
+
+  if(node.left||node.right){
+    let c=document.createElement("div");
+    c.className="children";
+    c.appendChild(node.left?draw(node.left):document.createElement("div"));
+    c.appendChild(node.right?draw(node.right):document.createElement("div"));
+    div.appendChild(c);
+  }
+  return div;
+}
+</script>
+
+</body>
+</html>
